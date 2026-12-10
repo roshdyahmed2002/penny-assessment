@@ -29,13 +29,6 @@ async function render(user: ReqUser = users.approver, id = 'CR-1'): Promise<Rend
 	return { fixture, api, el: fixture.nativeElement, cmp: fixture.componentInstance };
 }
 
-async function settle(fixture: ComponentFixture<CrDetailComponent>): Promise<void> {
-	await flush();
-	await flush();
-	await flush();
-	fixture.detectChanges();
-}
-
 function typeReason(el: HTMLElement, reason: string): void {
 	const textarea: HTMLTextAreaElement = el.querySelector('.cr-actions__reason');
 	textarea.value = reason;
@@ -82,7 +75,7 @@ describe('CrDetailComponent actions', () => {
 	it('approves the CR and removes the available actions', async () => {
 		const { fixture, el, cmp } = await render();
 		await cmp.approve();
-		await settle(fixture);
+		fixture.detectChanges();
 		expect(el.querySelector('.cr-status').textContent).toContain('APPROVED');
 		expect(
 			Array.from(el.querySelectorAll('.cr-timeline__action'))
@@ -99,7 +92,7 @@ describe('CrDetailComponent actions', () => {
 		typeReason(el, '  Price not agreed  ');
 		fixture.detectChanges();
 		await cmp.reject();
-		await settle(fixture);
+		fixture.detectChanges();
 		expect(reject).toHaveBeenCalledWith(users.approver, 'CR-1', expect.any(String), 'Price not agreed');
 		expect(el.querySelector('.cr-status').textContent).toContain('REJECTED');
 		expect(Array.from(el.querySelectorAll('.cr-timeline__note')).at(-1).textContent).toBe('Price not agreed');
@@ -128,7 +121,7 @@ describe('CrDetailComponent actions', () => {
 		const { fixture, api, el, cmp } = await render();
 		jest.spyOn(api, 'approve').mockImplementationOnce(failLater);
 		await cmp.approve();
-		await settle(fixture);
+		fixture.detectChanges();
 		expect(el.querySelector('.cr-actions__error').textContent).toContain('Network error. Nothing was changed');
 		expect(el.querySelector('.cr-status').textContent).toContain('PENDING_APPROVAL');
 		expect((el.querySelector('.cr-actions__approve') as HTMLButtonElement).disabled).toBe(false);
@@ -138,7 +131,7 @@ describe('CrDetailComponent actions', () => {
 		const { fixture, api, el, cmp } = await render();
 		api.failNext = true;
 		await cmp.approve();
-		await settle(fixture);
+		fixture.detectChanges();
 		expect(el.querySelector('.cr-status').textContent).toContain('APPROVED');
 		expect(el.querySelector('.cr-actions__error')).toBeNull();
 		expect(
@@ -151,7 +144,7 @@ describe('CrDetailComponent actions', () => {
 		jest.spyOn(api, 'approve').mockImplementationOnce(failLater);
 		jest.spyOn(api, 'getChangeRequest').mockImplementationOnce(failLater);
 		await cmp.approve();
-		await settle(fixture);
+		fixture.detectChanges();
 		expect(el.querySelector('.cr-detail__error')).not.toBeNull();
 		expect(el.querySelector('.cr-actions__approve')).toBeNull();
 	});
